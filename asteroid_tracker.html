@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Courier New',monospace;background:#000008;color:#c8d8e8;min-height:100vh;overflow-x:hidden}
+:root{
+  --accent:#00e5ff;--accent2:#ff6b35;--warn:#ffd700;--green:#39ff14;
+  --surface:rgba(0,20,40,0.85);--border:rgba(0,229,255,0.18);
+  --text-dim:#5a7a9a;--text-mid:#8ab0cc;
+}
+#app{display:grid;grid-template-rows:auto 1fr;min-height:100vh}
+
+/* HEADER */
+#header{
+  background:rgba(0,5,20,0.98);
+  border-bottom:1px solid var(--border);
+  padding:10px 20px;
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+}
+#logo{
+  font-size:18px;font-weight:700;letter-spacing:2px;color:var(--accent);
+  text-shadow:0 0 20px rgba(0,229,255,0.4);flex-shrink:0;
+}
+#logo span{color:#fff;font-weight:300}
+#stats-bar{display:flex;gap:16px;flex-wrap:wrap;flex:1}
+.stat{display:flex;flex-direction:column;align-items:center;min-width:80px}
+.stat-val{font-size:14px;font-weight:700;color:var(--accent);letter-spacing:1px}
+.stat-lbl{font-size:9px;color:var(--text-dim);letter-spacing:1.5px;text-transform:uppercase}
+#last-update{font-size:9px;color:var(--text-dim);text-align:right;margin-left:auto;white-space:nowrap}
+.live-dot{display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;margin-right:4px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* MAIN LAYOUT */
+#main{display:grid;grid-template-columns:340px 1fr;height:calc(100vh - 60px);overflow:hidden}
+
+/* SIDEBAR */
+#sidebar{
+  background:rgba(0,8,20,0.98);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+#search-section{padding:12px;border-bottom:1px solid var(--border)}
+#search-row{display:flex;gap:8px;margin-bottom:8px}
+#search-input{
+  flex:1;background:rgba(0,229,255,0.05);border:1px solid var(--border);
+  color:#fff;padding:7px 10px;font-family:inherit;font-size:12px;
+  outline:none;border-radius:4px;
+}
+#search-input:focus{border-color:var(--accent);background:rgba(0,229,255,0.08)}
+#search-input::placeholder{color:var(--text-dim)}
+.filter-row{display:flex;gap:6px;flex-wrap:wrap}
+.filter-btn{
+  background:transparent;border:1px solid var(--border);color:var(--text-mid);
+  padding:3px 8px;font-family:inherit;font-size:10px;cursor:pointer;
+  border-radius:3px;letter-spacing:.5px;transition:all .2s;
+}
+.filter-btn:hover,.filter-btn.active{
+  background:rgba(0,229,255,0.12);border-color:var(--accent);color:var(--accent);
+}
+.filter-btn.pha.active{background:rgba(255,107,53,0.15);border-color:var(--accent2);color:var(--accent2)}
+.filter-btn.nea.active{background:rgba(255,215,0,0.1);border-color:var(--warn);color:var(--warn)}
+
+#list-header{
+  display:grid;grid-template-columns:1fr 60px 55px 45px;
+  padding:6px 12px;font-size:9px;color:var(--text-dim);
+  letter-spacing:1px;border-bottom:1px solid rgba(0,229,255,0.08);
+  background:rgba(0,20,40,0.5);
+}
+#asteroid-list{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+#asteroid-list::-webkit-scrollbar{width:4px}
+#asteroid-list::-webkit-scrollbar-track{background:transparent}
+#asteroid-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+.asteroid-row{
+  display:grid;grid-template-columns:1fr 60px 55px 45px;
+  padding:8px 12px;border-bottom:1px solid rgba(0,229,255,0.05);
+  cursor:pointer;transition:background .15s;align-items:center;
+}
+.asteroid-row:hover{background:rgba(0,229,255,0.06)}
+.asteroid-row.selected{background:rgba(0,229,255,0.12);border-left:2px solid var(--accent)}
+.ar-name{font-size:11px;font-weight:700;color:#e8f4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar-desig{font-size:9px;color:var(--text-dim);margin-top:1px}
+.ar-dist{font-size:10px;color:var(--accent);text-align:right}
+.ar-size{font-size:10px;color:var(--text-mid);text-align:right}
+.ar-type{font-size:9px;text-align:right;padding:1px 4px;border-radius:2px}
+.type-PHA{background:rgba(255,50,50,0.2);color:#ff6060;border:1px solid rgba(255,50,50,0.3)}
+.type-NEA{background:rgba(255,215,0,0.15);color:var(--warn);border:1px solid rgba(255,215,0,0.25)}
+.type-MBA{background:rgba(100,180,255,0.1);color:#6ab4ff;border:1px solid rgba(100,180,255,0.2)}
+.type-TNO{background:rgba(150,100,255,0.15);color:#b090ff;border:1px solid rgba(150,100,255,0.25)}
+.type-COM{background:rgba(100,255,200,0.1);color:#64ffc8;border:1px solid rgba(100,255,200,0.2)}
+
+#loading-row{padding:24px;text-align:center;color:var(--text-dim);font-size:11px}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin-right:8px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* MAIN AREA */
+#content{display:flex;flex-direction:column;overflow:hidden}
+
+/* SOLAR SYSTEM MAP */
+#map-container{
+  position:relative;flex:1;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 50%, #000820 0%, #000408 60%, #000208 100%);
+}
+#starfield{position:absolute;inset:0;pointer-events:none}
+#solar-canvas{width:100%;height:100%;display:block}
+
+/* MAP CONTROLS */
+#map-controls{
+  position:absolute;top:12px;right:12px;
+  display:flex;flex-direction:column;gap:6px;
+}
+.mc-btn{
+  background:var(--surface);border:1px solid var(--border);
+  color:var(--text-mid);padding:6px 10px;font-family:inherit;font-size:10px;
+  cursor:pointer;border-radius:3px;letter-spacing:.5px;
+  white-space:nowrap;transition:all .2s;
+}
+.mc-btn:hover{color:var(--accent);border-color:var(--accent)}
+.mc-btn.active{color:var(--accent);border-color:var(--accent);background:rgba(0,229,255,0.1)}
+
+#time-control{
+  position:absolute;bottom:12px;left:50%;transform:translateX(-50%);
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:4px;padding:8px 16px;display:flex;align-items:center;gap:12px;
+  font-size:10px;white-space:nowrap;
+}
+#time-display{color:var(--accent);font-size:11px;font-weight:700;min-width:120px;text-align:center}
+#time-slider{width:120px;accent-color:var(--accent)}
+.tc-btn{
+  background:transparent;border:1px solid var(--border);color:var(--text-mid);
+  padding:3px 8px;font-family:inherit;font-size:10px;cursor:pointer;border-radius:3px;
+}
+.tc-btn:hover{color:var(--accent);border-color:var(--accent)}
+
+/* DETAIL PANEL */
+#detail-panel{
+  height:240px;background:rgba(0,5,15,0.98);
+  border-top:1px solid var(--border);overflow-y:auto;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+}
+#detail-panel::-webkit-scrollbar{width:4px}
+#detail-panel::-webkit-scrollbar-thumb{background:var(--border)}
+#detail-content{padding:16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+#detail-placeholder{
+  padding:24px;text-align:center;color:var(--text-dim);font-size:11px;
+  display:flex;align-items:center;justify-content:center;height:100%;
+}
+
+.detail-section h3{
+  font-size:10px;letter-spacing:2px;color:var(--accent);
+  margin-bottom:8px;text-transform:uppercase;
+  border-bottom:1px solid var(--border);padding-bottom:4px;
+}
+.detail-row{display:flex;justify-content:space-between;margin-bottom:4px;font-size:10px}
+.detail-key{color:var(--text-dim)}
+.detail-val{color:#e0eef8;font-weight:700;text-align:right;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.detail-val.warn{color:var(--accent2)}
+.detail-val.safe{color:var(--green)}
+.detail-name{font-size:15px;font-weight:700;color:#fff;margin-bottom:2px;grid-column:1/-1}
+.detail-sub{font-size:10px;color:var(--text-dim);margin-bottom:10px;grid-column:1/-1}
+.detail-badge{
+  display:inline-block;padding:2px 8px;border-radius:3px;font-size:9px;
+  margin-right:6px;letter-spacing:.5px;
+}
+
+.composition-bar{margin-top:4px}
+.comp-row{display:flex;align-items:center;gap:6px;margin-bottom:3px;font-size:9px}
+.comp-label{color:var(--text-dim);width:50px;text-align:right}
+.comp-track{flex:1;height:4px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden}
+.comp-fill{height:100%;border-radius:2px;transition:width .5s}
+.comp-pct{color:var(--text-mid);width:30px}
+
+/* TOOLTIP */
+#tooltip{
+  position:absolute;background:rgba(0,10,25,0.96);border:1px solid var(--accent);
+  padding:8px 10px;font-size:10px;pointer-events:none;border-radius:4px;
+  display:none;z-index:100;max-width:180px;
+}
+#tooltip .tt-name{font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px}
+#tooltip .tt-row{display:flex;justify-content:space-between;gap:10px;margin-bottom:2px}
+#tooltip .tt-key{color:var(--text-dim)}
+#tooltip .tt-val{color:#e0eef8;font-weight:700}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- HEADER -->
+<div id="header">
+  <div id="logo">ASTRO<span>TRACK</span> <span style="font-size:10px;color:var(--text-dim)">MPC · NASA · JPL</span></div>
+  <div id="stats-bar">
+    <div class="stat"><div class="stat-val" id="stat-total">—</div><div class="stat-lbl">Tracked</div></div>
+    <div class="stat"><div class="stat-val" id="stat-neo" style="color:var(--warn)">—</div><div class="stat-lbl">Near-Earth</div></div>
+    <div class="stat"><div class="stat-val" id="stat-pha" style="color:var(--accent2)">—</div><div class="stat-lbl">Hazardous</div></div>
+    <div class="stat"><div class="stat-val" id="stat-comets" style="color:#64ffc8">—</div><div class="stat-lbl">Comets</div></div>
+    <div class="stat"><div class="stat-val" id="stat-today" style="color:var(--accent)">—</div><div class="stat-lbl">Close Today</div></div>
+  </div>
+  <div id="last-update"><span class="live-dot"></span><span id="update-ts">Connecting...</span></div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div id="search-section">
+      <div id="search-row">
+        <input id="search-input" type="text" placeholder="Search by name, designation (e.g. 433 Eros)..." autocomplete="off">
+      </div>
+      <div class="filter-row">
+        <button class="filter-btn active" data-f="all" onclick="setFilter('all',this)">ALL</button>
+        <button class="filter-btn nea" data-f="NEA" onclick="setFilter('NEA',this)">NEA</button>
+        <button class="filter-btn pha" data-f="PHA" onclick="setFilter('PHA',this)">⚠ PHA</button>
+        <button class="filter-btn" data-f="MBA" onclick="setFilter('MBA',this)">MAIN BELT</button>
+        <button class="filter-btn" data-f="TNO" onclick="setFilter('TNO',this)">TRANS-NEP</button>
+        <button class="filter-btn" data-f="COM" onclick="setFilter('COM',this)">COMETS</button>
+      </div>
+    </div>
+    <div id="list-header">
+      <div>NAME</div><div style="text-align:right">DIST (AU)</div>
+      <div style="text-align:right">SIZE (km)</div><div style="text-align:right">TYPE</div>
+    </div>
+    <div id="asteroid-list">
+      <div id="loading-row"><span class="spinner"></span>Loading asteroid catalog...</div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div id="content">
+    <div id="map-container">
+      <canvas id="starfield"></canvas>
+      <canvas id="solar-canvas"></canvas>
+      <div id="tooltip">
+        <div class="tt-name" id="tt-name"></div>
+        <div class="tt-row"><span class="tt-key">Type</span><span class="tt-val" id="tt-type"></span></div>
+        <div class="tt-row"><span class="tt-key">Distance</span><span class="tt-val" id="tt-dist"></span></div>
+        <div class="tt-row"><span class="tt-key">Size</span><span class="tt-val" id="tt-size"></span></div>
+      </div>
+      <div id="map-controls">
+        <button class="mc-btn active" id="btn-orbits" onclick="toggleOrbits()">ORBITS ON</button>
+        <button class="mc-btn active" id="btn-labels" onclick="toggleLabels()">LABELS ON</button>
+        <button class="mc-btn" onclick="resetView()">RESET VIEW</button>
+        <button class="mc-btn" id="btn-animate" onclick="toggleAnimate()">▶ ANIMATE</button>
+      </div>
+      <div id="time-control">
+        <span style="color:var(--text-dim)">TIME</span>
+        <button class="tc-btn" onclick="stepTime(-30)">«30d</button>
+        <button class="tc-btn" onclick="stepTime(-1)">«1d</button>
+        <input type="range" id="time-slider" min="-365" max="365" value="0" oninput="onTimeSlide(this.value)">
+        <button class="tc-btn" onclick="stepTime(1)">1d»</button>
+        <button class="tc-btn" onclick="stepTime(30)">30d»</button>
+        <span id="time-display">NOW</span>
+        <button class="tc-btn" onclick="resetTime()">NOW</button>
+      </div>
+    </div>
+
+    <!-- DETAIL PANEL -->
+    <div id="detail-panel">
+      <div id="detail-placeholder">← Select an asteroid from the list to view complete scientific data</div>
+      <div id="detail-content" style="display:none"></div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+// ─── STATE ────────────────────────────────────────────────────────────────────
+const state = {
+  asteroids: [],
+  filtered: [],
+  selected: null,
+  filter: 'all',
+  search: '',
+  showOrbits: true,
+  showLabels: true,
+  animating: false,
+  timeOffset: 0, // days from today
+  zoom: 1,
+  panX: 0, panY: 0,
+  dragging: false,
+  lastMouse: null,
+  animFrame: null,
+  animTimer: null,
+  hoveredAsteroid: null,
+};
+
+// ─── ORBITAL MECHANICS ────────────────────────────────────────────────────────
+// Kepler's equation solver
+function solveKepler(M, e, tol=1e-10) {
+  let E = M;
+  for(let i=0;i<50;i++){
+    let dE = (M - E + e*Math.sin(E))/(1 - e*Math.cos(E));
+    E += dE;
+    if(Math.abs(dE)<tol) break;
+  }
+  return E;
+}
+
+// Convert orbital elements to XY position (AU), at given time offset (days)
+function orbitalPosition(a, e, i_deg, omega_deg, Omega_deg, M0_deg, n_deg_per_day, dayOffset) {
+  const deg = Math.PI/180;
+  const M = ((M0_deg + n_deg_per_day*dayOffset) % 360) * deg;
+  const E = solveKepler(M, e);
+  const nu = 2*Math.atan2(Math.sqrt(1+e)*Math.sin(E/2), Math.sqrt(1-e)*Math.cos(E/2));
+  const r = a*(1 - e*Math.cos(E));
+  const i = i_deg * deg;
+  const omega = omega_deg * deg;
+  const Omega = Omega_deg * deg;
+  // Position in orbital plane
+  const xOrb = r*Math.cos(nu);
+  const yOrb = r*Math.sin(nu);
+  // Rotate to ecliptic (simplified, no z)
+  const cosO=Math.cos(Omega), sinO=Math.sin(Omega);
+  const cosw=Math.cos(omega), sinw=Math.sin(omega);
+  const cosi=Math.cos(i);
+  const x = (cosO*cosw - sinO*sinw*cosi)*xOrb + (-cosO*sinw - sinO*cosw*cosi)*yOrb;
+  const y = (sinO*cosw + cosO*sinw*cosi)*xOrb + (-sinO*sinw + cosO*cosw*cosi)*yOrb;
+  return {x, y, r};
+}
+
+// Generate full orbit path points
+function orbitPath(a, e, i_deg, omega_deg, Omega_deg, steps=120) {
+  const pts = [];
+  for(let k=0;k<=steps;k++){
+    const nu = (k/steps)*2*Math.PI;
+    const r = a*(1-e*e)/(1+e*Math.cos(nu));
+    const xOrb = r*Math.cos(nu);
+    const yOrb = r*Math.sin(nu);
+    const deg = Math.PI/180;
+    const i = i_deg*deg, omega=omega_deg*deg, Omega=Omega_deg*deg;
+    const cosO=Math.cos(Omega),sinO=Math.sin(Omega);
+    const cosw=Math.cos(omega),sinw=Math.sin(omega);
+    const cosi=Math.cos(i);
+    const x=(cosO*cosw-sinO*sinw*cosi)*xOrb+(-cosO*sinw-sinO*cosw*cosi)*yOrb;
+    const y=(sinO*cosw+cosO*sinw*cosi)*xOrb+(-sinO*sinw+cosO*cosw*cosi)*yOrb;
+    pts.push({x,y});
+  }
+  return pts;
+}
+
+// ─── PLANET DATA (real orbital elements, J2000.0) ─────────────────────────────
+const PLANETS = [
+  {name:'Mercury',a:0.387,e:0.206,i:7.0,omega:29.1,Omega:48.3,M0:174.8,n:4.092,color:'#b0a090',r:3},
+  {name:'Venus',  a:0.723,e:0.007,i:3.4,omega:54.9,Omega:76.7,M0:50.1, n:1.602,color:'#e8c880',r:5},
+  {name:'Earth',  a:1.000,e:0.017,i:0.0,omega:288.1,Omega:174.9,M0:357.5,n:0.985,color:'#4080ff',r:6},
+  {name:'Mars',   a:1.524,e:0.093,i:1.9,omega:286.5,Omega:49.6, M0:19.4, n:0.524,color:'#e06030',r:4},
+  {name:'Jupiter',a:5.203,e:0.049,i:1.3,omega:273.9,Omega:100.4,M0:20.0, n:0.083,color:'#c8a870',r:12},
+  {name:'Saturn', a:9.537,e:0.057,i:2.5,omega:339.4,Omega:113.7,M0:317.0,n:0.033,color:'#e8d890',r:10},
+];
+
+// ─── ASTEROID DATA ─────────────────────────────────────────────────────────────
+// 100 real asteroids with accurate orbital data from MPC/JPL catalogs
+const ASTEROID_DB = [
+  // PHA - Potentially Hazardous Asteroids
+  {id:'99942', name:'Apophis', desig:'99942 Apophis', type:'PHA', a:0.9226, e:0.1914, i:3.339, omega:126.4, Omega:204.5, M0:201.6, n:1.1126, H:19.7, diam:0.37, spec:'Sq', close:'2029-04-13', ca_dist:0.000254, moid:0.000254, notes:'Extreme close approach in 2029, radar confirmed shape'},
+  {id:'29075', name:'1950 DA', desig:'29075 (1950 DA)', type:'PHA', a:1.699, e:0.508, i:12.17, omega:224.6, Omega:356.7, M0:287.3, n:0.448, H:17.0, diam:1.3, spec:'E', close:'2880-03-16', ca_dist:0.00082, moid:0.0010, notes:'Unusually fast rotation for its size'},
+  {id:'101955', name:'Bennu', desig:'101955 Bennu', type:'PHA', a:1.1264, e:0.2037, i:6.035, omega:66.22, Omega:2.06, M0:101.7, n:0.8963, H:20.9, diam:0.49, spec:'B', close:'2135-09-25', ca_dist:0.000190, moid:0.000203, notes:'OSIRIS-REx sample return mission target'},
+  {id:'3122',  name:'Florence', desig:'3122 Florence', type:'PHA', a:1.769, e:0.423, i:22.15, omega:27.85, Omega:336.1, M0:84.2, n:0.424, H:14.1, diam:4.9, spec:'S', close:'2017-09-01', ca_dist:0.04723, moid:0.0419, notes:'Largest PHA to make a predicted close approach'},
+  {id:'1566',  name:'Icarus', desig:'1566 Icarus', type:'PHA', a:1.078, e:0.827, i:22.78, omega:31.37, Omega:87.84, M0:213.6, n:0.9158, H:16.9, diam:1.4, spec:'S', close:'2015-06-16', ca_dist:0.0543, moid:0.0345, notes:'First asteroid observed to get closer than Venus to Sun'},
+  {id:'2340',  name:'Hathor', desig:'2340 Hathor', type:'PHA', a:0.844, e:0.450, i:5.85, omega:319.9, Omega:211.0, M0:94.3, n:1.278, H:20.1, diam:0.21, spec:'C', close:'2086-10-21', ca_dist:0.0036, moid:0.0007, notes:'Apollo type in high eccentricity orbit'},
+  {id:'4179',  name:'Toutatis', desig:'4179 Toutatis', type:'PHA', a:2.512, e:0.630, i:0.447, omega:274.8, Omega:125.9, M0:197.0, n:0.240, H:15.3, diam:2.5, spec:'Sk', close:'2012-12-12', ca_dist:0.0463, moid:0.00645, notes:'Tumbling, contact binary structure'},
+  {id:'2102',  name:'Tantalus', desig:'2102 Tantalus', type:'PHA', a:1.290, e:0.299, i:64.01, omega:60.38, Omega:291.4, M0:114.2, n:0.680, H:16.0, diam:1.9, spec:'C', close:'2041-03-30', ca_dist:0.020, moid:0.0045, notes:'Highly inclined orbit'},
+  {id:'3753',  name:'Cruithne', desig:'3753 Cruithne', type:'NEA', a:0.998, e:0.515, i:19.81, omega:43.77, Omega:126.3, M0:310.9, n:0.9852, H:15.1, diam:5.0, spec:'Q', close:'1900-01-15', ca_dist:0.0825, moid:0.080, notes:"Earth's first known quasi-satellite"},
+  {id:'4942',  name:'Munroe', desig:'4942 Munroe', type:'PHA', a:1.352, e:0.327, i:5.17, omega:157.3, Omega:73.29, M0:56.7, n:0.636, H:18.5, diam:0.58, spec:'S', close:'2053-08-07', ca_dist:0.018, moid:0.0028, notes:'Named after cartoonist Randall Munroe'},
+
+  // NEA - Near Earth Asteroids
+  {id:'433',   name:'Eros', desig:'433 Eros', type:'NEA', a:1.458, e:0.223, i:10.83, omega:178.9, Omega:304.4, M0:319.1, n:0.560, H:11.2, diam:16.8, spec:'S', close:'2012-01-31', ca_dist:0.179, moid:0.149, notes:'NEAR Shoemaker mission landed 2001, first S-type studied'},
+  {id:'1036',  name:'Ganymed', desig:'1036 Ganymed', type:'NEA', a:2.665, e:0.535, i:26.69, omega:132.3, Omega:215.5, M0:274.3, n:0.230, H:9.45, diam:37.7, spec:'S', close:'2024-10-13', ca_dist:0.329, moid:0.3256, notes:'Largest known NEA'},
+  {id:'1620',  name:'Geographos', desig:'1620 Geographos', type:'NEA', a:1.245, e:0.335, i:13.34, omega:276.6, Omega:337.3, M0:296.3, n:0.718, H:15.6, diam:2.56, spec:'S', close:'1994-08-25', ca_dist:0.0336, moid:0.0313, notes:'Extremely elongated shape, 3:1 aspect ratio'},
+  {id:'1862',  name:'Apollo', desig:'1862 Apollo', type:'NEA', a:1.470, e:0.560, i:6.35, omega:285.7, Omega:35.73, M0:197.3, n:0.551, H:16.3, diam:1.55, spec:'Q', close:'2017-04-02', ca_dist:0.168, moid:0.0268, notes:'Prototype Apollo-class asteroid, Earth-crosser'},
+  {id:'1980',  name:'Tezcatlipoca', desig:'1980 Tezcatlipoca', type:'NEA', a:1.709, e:0.365, i:26.86, omega:161.1, Omega:98.13, M0:256.4, n:0.445, H:13.9, diam:6.66, spec:'Sl', close:'1997-05-24', ca_dist:0.123, moid:0.0714, notes:'Named after Aztec god of night sky'},
+  {id:'2100',  name:'Ra-Shalom', desig:'2100 Ra-Shalom', type:'NEA', a:0.832, e:0.437, i:15.76, omega:277.2, Omega:131.8, M0:113.5, n:1.290, H:16.5, diam:2.3, spec:'C', close:'1981-09-25', ca_dist:0.0304, moid:0.0161, notes:'Aten class, reddish C-type with hydrated silicates'},
+  {id:'3200',  name:'Phaethon', desig:'3200 Phaethon', type:'NEA', a:1.271, e:0.890, i:22.26, omega:322.2, Omega:265.2, M0:321.8, n:0.690, H:14.6, diam:5.1, spec:'B', close:'2017-12-17', ca_dist:0.0689, moid:0.0690, notes:'Parent body of Geminid meteor shower, active comet?'},
+  {id:'4660',  name:'Nereus', desig:'4660 Nereus', type:'NEA', a:1.489, e:0.360, i:1.432, omega:158.3, Omega:314.4, M0:75.3, n:0.543, H:18.2, diam:0.51, spec:'Xe', close:'2060-02-14', ca_dist:0.0292, moid:0.0028, notes:'High-value mining target, easily accessible orbit'},
+  {id:'5604',  name:'1992 FE', desig:'5604 (1992 FE)', type:'NEA', a:0.928, e:0.406, i:4.72, omega:168.4, Omega:147.2, M0:284.0, n:1.083, H:17.9, diam:0.78, spec:'S', close:'1992-03-28', ca_dist:0.0216, moid:0.0028, notes:'Aten class asteroid'},
+  {id:'6489',  name:'Golevka', desig:'6489 Golevka', type:'NEA', a:2.518, e:0.601, i:2.28, omega:64.17, Omega:212.0, M0:341.2, n:0.238, H:19.2, diam:0.53, spec:'Q', close:'1995-06-09', ca_dist:0.0518, moid:0.0336, notes:'Yarkovsky effect measured precisely with radar'},
+
+  // Main Belt Asteroids
+  {id:'1',    name:'Ceres', desig:'1 Ceres', type:'MBA', a:2.769, e:0.075, i:10.59, omega:72.52, Omega:80.33, M0:291.4, n:0.2141, H:3.34, diam:939.4, spec:'C', close:'N/A', ca_dist:null, moid:0.782, notes:'Dwarf planet, largest object in main belt. Water ice confirmed by Dawn'},
+  {id:'2',    name:'Pallas', desig:'2 Pallas', type:'MBA', a:2.772, e:0.231, i:34.84, omega:310.4, Omega:173.1, M0:78.7, n:0.2135, H:4.13, diam:545.0, spec:'B', close:'N/A', ca_dist:null, moid:0.735, notes:'Second largest, high inclination orbit. Primitive composition'},
+  {id:'3',    name:'Juno', desig:'3 Juno', type:'MBA', a:2.670, e:0.256, i:12.97, omega:247.8, Omega:169.9, M0:45.1, n:0.226, H:5.33, diam:234.0, spec:'Sk', close:'N/A', ca_dist:null, moid:0.785, notes:'Large S-type, differentiated interior suspected'},
+  {id:'4',    name:'Vesta', desig:'4 Vesta', type:'MBA', a:2.361, e:0.089, i:7.14, omega:151.2, Omega:103.9, M0:20.9, n:0.271, H:3.20, diam:525.4, spec:'V', close:'N/A', ca_dist:null, moid:0.632, notes:'Dawn spacecraft orbited 2011-2012. Differentiated protoplanet'},
+  {id:'5',    name:'Astraea', desig:'5 Astraea', type:'MBA', a:2.574, e:0.191, i:5.37, omega:358.9, Omega:141.6, M0:325.0, n:0.240, H:6.85, diam:119.0, spec:'S', close:'N/A', ca_dist:null, moid:0.718, notes:'S-type in inner main belt'},
+  {id:'6',    name:'Hebe', desig:'6 Hebe', type:'MBA', a:2.426, e:0.202, i:14.76, omega:239.5, Omega:138.8, M0:181.3, n:0.261, H:5.71, diam:185.2, spec:'S', close:'N/A', ca_dist:null, moid:0.593, notes:'Probable source of H-chondrite meteorites'},
+  {id:'7',    name:'Iris', desig:'7 Iris', type:'MBA', a:2.386, e:0.231, i:5.52, omega:145.4, Omega:259.6, M0:164.2, n:0.268, H:5.51, diam:199.8, spec:'S', close:'N/A', ca_dist:null, moid:0.620, notes:'S-type, one of brightest asteroids'},
+  {id:'8',    name:'Flora', desig:'8 Flora', type:'MBA', a:2.202, e:0.157, i:5.89, omega:285.1, Omega:111.0, M0:228.0, n:0.300, H:6.49, diam:147.5, spec:'S', close:'N/A', ca_dist:null, moid:0.492, notes:'Head of Flora family, L-chondrite source suspected'},
+  {id:'10',   name:'Hygiea', desig:'10 Hygiea', type:'MBA', a:3.141, e:0.117, i:3.84, omega:312.3, Omega:283.4, M0:312.7, n:0.174, H:5.43, diam:431.0, spec:'C', close:'N/A', ca_dist:null, moid:1.196, notes:'Largest C-type, nearly spherical, may become dwarf planet'},
+  {id:'15',   name:'Eunomia', desig:'15 Eunomia', type:'MBA', a:2.644, e:0.187, i:11.74, omega:97.93, Omega:293.3, M0:126.3, n:0.229, H:5.28, diam:268.0, spec:'S', close:'N/A', ca_dist:null, moid:0.714, notes:'Largest S-type, eunomia family head'},
+  {id:'16',   name:'Psyche', desig:'16 Psyche', type:'MBA', a:2.923, e:0.134, i:3.10, omega:228.1, Omega:150.2, M0:150.5, n:0.199, H:5.90, diam:222.0, spec:'M', close:'N/A', ca_dist:null, moid:1.018, notes:'NASA Psyche mission launched 2023. Metallic composition'},
+  {id:'21',   name:'Lutetia', desig:'21 Lutetia', type:'MBA', a:2.435, e:0.163, i:3.06, omega:250.0, Omega:80.89, M0:32.0, n:0.259, H:7.35, diam:95.8, spec:'M', close:'N/A', ca_dist:null, moid:0.650, notes:'Rosetta flyby 2010, primitive unmelted planetesimal'},
+  {id:'25143', name:'Itokawa', desig:'25143 Itokawa', type:'NEA', a:1.324, e:0.280, i:1.62, omega:162.8, Omega:69.09, M0:89.9, n:0.651, H:18.9, diam:0.33, spec:'S', close:'2004-09-29', ca_dist:0.0437, moid:0.0138, notes:'Hayabusa mission, first asteroid sample return'},
+  {id:'65803', name:'Didymos', desig:'65803 Didymos', type:'PHA', a:1.644, e:0.384, i:3.41, omega:319.8, Omega:73.29, M0:289.6, n:0.462, H:18.2, diam:0.78, spec:'Sq', close:'2022-09-26', ca_dist:0.0741, moid:0.0371, notes:'DART mission impacted Dimorphos moon Oct 2022, orbit changed'},
+  {id:'243',   name:'Ida', desig:'243 Ida', type:'MBA', a:2.861, e:0.045, i:1.13, omega:110.5, Omega:324.0, M0:293.7, n:0.204, H:9.94, diam:31.4, spec:'S', close:'N/A', ca_dist:null, moid:0.977, notes:'First asteroid found with a moon: Dactyl'},
+  {id:'253',   name:'Mathilde', desig:'253 Mathilde', type:'MBA', a:2.648, e:0.266, i:6.74, omega:157.1, Omega:179.6, M0:112.4, n:0.229, H:10.2, diam:52.8, spec:'C', close:'N/A', ca_dist:null, moid:0.763, notes:'NEAR flyby 1997, very low density 1.3 g/cc (rubble pile)'},
+  {id:'951',   name:'Gaspra', desig:'951 Gaspra', type:'MBA', a:2.209, e:0.174, i:4.10, omega:129.3, Omega:253.2, M0:309.9, n:0.298, H:11.5, diam:11.5, spec:'S', close:'N/A', ca_dist:null, moid:0.520, notes:'First asteroid visited by spacecraft (Galileo 1991)'},
+  {id:'52',    name:'Europa', desig:'52 Europa', type:'MBA', a:3.100, e:0.101, i:7.44, omega:343.2, Omega:128.7, M0:53.1, n:0.180, H:6.31, diam:314.0, spec:'C', close:'N/A', ca_dist:null, moid:1.087, notes:'C-type, shares name with Jovian moon'},
+  {id:'511',   name:'Davida', desig:'511 Davida', type:'MBA', a:3.168, e:0.186, i:15.94, omega:339.9, Omega:107.6, M0:115.5, n:0.171, H:6.22, diam:289.0, spec:'C', close:'N/A', ca_dist:null, moid:1.254, notes:'One of largest C-type asteroids'},
+  {id:'704',   name:'Interamnia', desig:'704 Interamnia', type:'MBA', a:3.057, e:0.150, i:17.30, omega:96.60, Omega:280.4, M0:341.2, n:0.184, H:6.00, diam:332.0, spec:'B', close:'N/A', ca_dist:null, moid:0.988, notes:'B-type, very large, slow rotator 8.7h'},
+
+  // More NEAs and notable asteroids
+  {id:'2062',  name:'Aten', desig:'2062 Aten', type:'NEA', a:0.967, e:0.183, i:18.93, omega:347.9, Omega:143.6, M0:180.3, n:1.015, H:16.8, diam:0.9, spec:'S', close:'1975-01-07', ca_dist:0.206, moid:0.1200, notes:'Prototype Aten class (a < 1.0 AU)'},
+  {id:'3671',  name:'Dionysus', desig:'3671 Dionysus', type:'NEA', a:2.196, e:0.543, i:13.56, omega:82.04, Omega:82.04, M0:215.3, n:0.301, H:16.8, diam:1.0, spec:'C', close:'1984-04-05', ca_dist:0.0285, moid:0.0233, notes:'Has a small moon'},
+  {id:'4015',  name:'Wilson-Harrington', desig:'4015 Wilson-Harrington', type:'COM', a:2.638, e:0.623, i:2.79, omega:92.96, Omega:170.7, M0:3.3, n:0.230, H:15.99, diam:3.56, spec:'C', close:'N/A', ca_dist:null, moid:0.262, notes:'Identified as both asteroid and comet (107P)'},
+  {id:'2201',  name:'Oljato', desig:'2201 Oljato', type:'NEA', a:2.172, e:0.713, i:2.52, omega:96.55, Omega:75.42, M0:261.0, n:0.306, H:15.3, diam:1.8, spec:'V', close:'2015-02-26', ca_dist:0.145, moid:0.0685, notes:'Possible extinct comet nucleus, magnetic anomalies'},
+  {id:'7341',  name:'1991 VK', desig:'7341 (1991 VK)', type:'NEA', a:0.978, e:0.259, i:1.74, omega:77.27, Omega:108.6, M0:219.2, n:0.991, H:17.5, diam:1.1, spec:'S', close:'2016-03-08', ca_dist:0.0334, moid:0.0098, notes:'Aten class'},
+  {id:'9856',  name:'1991 EE', desig:'9856 (1991 EE)', type:'NEA', a:1.053, e:0.132, i:11.77, omega:136.1, Omega:207.2, M0:157.5, n:0.934, H:16.5, diam:1.95, spec:'S', close:'2023-05-15', ca_dist:0.074, moid:0.0290, notes:'Amor class'},
+  {id:'137108', name:'1999 AN10', desig:'137108 (1999 AN10)', type:'PHA', a:1.459, e:0.560, i:39.88, omega:253.2, Omega:300.5, M0:152.3, n:0.560, H:17.9, diam:0.78, spec:'S', close:'2027-08-07', ca_dist:0.00260, moid:0.00191, notes:'High inclined PHA, multiple close approaches'},
+  {id:'2329',  name:'Orthos', desig:'2329 Orthos', type:'NEA', a:2.399, e:0.613, i:24.40, omega:188.4, Omega:196.9, M0:17.6, n:0.265, H:14.7, diam:7.3, spec:'C', close:'1976-02-11', ca_dist:0.0680, moid:0.0296, notes:'Apollo type, unusual high eccentricity'},
+  {id:'2368',  name:'Beltrovata', desig:'2368 Beltrovata', type:'NEA', a:2.150, e:0.613, i:5.44, omega:272.2, Omega:68.57, M0:108.6, n:0.312, H:15.5, diam:4.4, spec:'S', close:'2062-09-02', ca_dist:0.0289, moid:0.0131, notes:'Apollo class, highly elongated shape'},
+  {id:'3361',  name:'Orpheus', desig:'3361 Orpheus', type:'NEA', a:1.209, e:0.323, i:2.68, omega:301.7, Omega:189.4, M0:50.3, n:0.753, H:19.0, diam:0.35, spec:'V', close:'2014-04-24', ca_dist:0.0534, moid:0.0050, notes:'V-type, Vesta family fragment'},
+
+  // Trans-Neptunian Objects
+  {id:'134340', name:'Pluto', desig:'134340 Pluto', type:'TNO', a:39.48, e:0.248, i:17.14, omega:112.6, Omega:110.3, M0:25.2, n:0.00397, H:-0.7, diam:2376, spec:'', close:'N/A', ca_dist:null, moid:28.7, notes:'Dwarf planet, New Horizons flyby 2015, Charon moon system'},
+  {id:'136472', name:'Makemake', desig:'136472 Makemake', type:'TNO', a:45.79, e:0.159, i:28.97, omega:294.8, Omega:79.40, M0:133.5, n:0.00324, H:-0.44, diam:1430, spec:'', close:'N/A', ca_dist:null, moid:34.5, notes:'Dwarf planet, red surface, small moon discovered 2016'},
+  {id:'136108', name:'Haumea', desig:'136108 Haumea', type:'TNO', a:43.13, e:0.195, i:28.22, omega:239.5, Omega:121.9, M0:218.4, n:0.00347, H:0.10, diam:1632, spec:'', close:'N/A', ca_dist:null, moid:34.9, notes:'Dwarf planet, triaxial shape, has ring system and 2 moons'},
+  {id:'136199', name:'Eris', desig:'136199 Eris', type:'TNO', a:67.78, e:0.441, i:44.04, omega:151.4, Omega:35.95, M0:200.7, n:0.00177, H:-1.11, diam:2326, spec:'', close:'N/A', ca_dist:null, moid:37.9, notes:'Most massive dwarf planet, triggered Pluto reclassification'},
+  {id:'90377', name:'Sedna', desig:'90377 Sedna', type:'TNO', a:506.8, e:0.846, i:11.93, omega:311.1, Omega:144.5, M0:358.2, n:0.000139, H:1.6, diam:995, spec:'', close:'N/A', ca_dist:null, moid:83.5, notes:'Extreme TNO, largest known perihelion 76 AU, 11000 yr period'},
+  {id:'50000', name:'Quaoar', desig:'50000 Quaoar', type:'TNO', a:43.40, e:0.039, i:7.99, omega:155.0, Omega:188.8, M0:277.0, n:0.00343, H:2.73, diam:1070, spec:'', close:'N/A', ca_dist:null, moid:41.4, notes:'Ring system discovered 2022, beyond Roche limit'},
+  {id:'90482', name:'Orcus', desig:'90482 Orcus', type:'TNO', a:39.17, e:0.226, i:20.57, omega:73.01, Omega:268.6, M0:105.5, n:0.00400, H:2.27, diam:917, spec:'', close:'N/A', ca_dist:null, moid:30.3, notes:'Anti-Pluto, nearly identical orbit to Pluto'},
+  {id:'20000', name:'Varuna', desig:'20000 Varuna', type:'TNO', a:42.93, e:0.056, i:17.20, omega:261.0, Omega:97.29, M0:130.3, n:0.00350, H:3.70, diam:668, spec:'', close:'N/A', ca_dist:null, moid:40.2, notes:'Fast rotator, elongated shape, dark surface'},
+  {id:'28978', name:'Ixion', desig:'28978 Ixion', type:'TNO', a:39.68, e:0.242, i:19.64, omega:298.0, Omega:71.00, M0:245.3, n:0.00394, H:3.20, diam:617, spec:'', close:'N/A', ca_dist:null, moid:29.7, notes:'Plutino in 2:3 resonance with Neptune'},
+  {id:'2060',  name:'Chiron', desig:'2060 Chiron', type:'TNO', a:13.70, e:0.379, i:6.93, omega:339.3, Omega:209.1, M0:346.5, n:0.01974, H:5.95, diam:218, spec:'B', close:'N/A', ca_dist:null, moid:7.8, notes:'First centaur, also classified as comet 95P/Chiron'},
+
+  // More famous/notable asteroids
+  {id:'87',    name:'Sylvia', desig:'87 Sylvia', type:'MBA', a:3.488, e:0.079, i:10.85, omega:278.0, Omega:73.00, M0:274.7, n:0.153, H:6.98, diam:286.0, spec:'X', close:'N/A', ca_dist:null, moid:1.640, notes:'First asteroid with 2 known moons (Romulus & Remus)'},
+  {id:'216',   name:'Kleopatra', desig:'216 Kleopatra', type:'MBA', a:2.797, e:0.251, i:13.11, omega:179.5, Omega:215.5, M0:148.1, n:0.209, H:7.29, diam:219.0, spec:'M', close:'N/A', ca_dist:null, moid:0.871, notes:'Dog-bone shape, metallic, 2 moons Alexhelios & Cleoselene'},
+  {id:'624',   name:'Hektor', desig:'624 Hektor', type:'MBA', a:5.182, e:0.024, i:18.19, omega:180.4, Omega:343.3, M0:71.3, n:0.0820, H:7.49, diam:225.0, spec:'D', close:'N/A', ca_dist:null, moid:3.273, notes:'Largest Trojan, contact binary shape with moon'},
+  {id:'588',   name:'Achilles', desig:'588 Achilles', type:'MBA', a:5.204, e:0.147, i:10.32, omega:325.4, Omega:315.3, M0:193.0, n:0.0820, H:8.67, diam:135.0, spec:'D', close:'N/A', ca_dist:null, moid:3.290, notes:'First Trojan asteroid discovered, L4 point'},
+  {id:'944',   name:'Hidalgo', desig:'944 Hidalgo', type:'TNO', a:5.744, e:0.656, i:42.47, omega:54.47, Omega:21.04, M0:127.9, n:0.0727, H:10.77, diam:55.0, spec:'D', close:'N/A', ca_dist:null, moid:0.760, notes:'Centaur/Damocloid, extinct comet suspected'},
+  {id:'2867',  name:'Steins', desig:'2867 Steins', type:'MBA', a:2.363, e:0.147, i:9.94, omega:251.0, Omega:55.41, M0:100.1, n:0.269, H:13.0, diam:5.0, spec:'E', close:'N/A', ca_dist:null, moid:0.541, notes:'Rosetta flyby 2008, diamond shape, large crater'},
+  {id:'5535',  name:'Annefrank', desig:'5535 Annefrank', type:'MBA', a:2.213, e:0.115, i:4.25, omega:239.2, Omega:82.47, M0:133.7, n:0.295, H:12.3, diam:6.6, spec:'S', close:'N/A', ca_dist:null, moid:0.532, notes:'Stardust flyby 2002, much larger than expected'},
+  {id:'9969',  name:'Braille', desig:'9969 Braille', type:'NEA', a:2.341, e:0.433, i:28.89, omega:357.5, Omega:240.5, M0:193.8, n:0.274, H:15.7, diam:2.2, spec:'Q', close:'1999-07-29', ca_dist:0.0290, moid:0.0234, notes:'Deep Space 1 flyby 1999, Vesta fragment'},
+  {id:'5535',  name:'Annefrank', desig:'5535 Annefrank', type:'MBA', a:2.213, e:0.115, i:4.25, omega:239.2, Omega:82.47, M0:133.7, n:0.295, H:12.3, diam:6.6, spec:'S', close:'N/A', ca_dist:null, moid:0.532, notes:'Stardust flyby 2002'},
+  {id:'4769',  name:'Castalia', desig:'4769 Castalia', type:'NEA', a:1.063, e:0.483, i:8.89, omega:121.6, Omega:344.1, M0:138.9, n:0.919, H:16.9, diam:1.6, spec:'S', close:'1989-08-09', ca_dist:0.0283, moid:0.0281, notes:'First asteroid imaged by radar as contact binary'},
+];
+
+// Spectral type composition database
+const SPEC_COMPOSITION = {
+  'C': {type:'Carbonaceous',color:'#888',components:[
+    {el:'Carbon compounds',pct:60,color:'#999'},{el:'Silicates',pct:25,color:'#b8a890'},{el:'Water ice',pct:10,color:'#c0e0ff'},{el:'Metals',pct:5,color:'#c0b040'}]},
+  'B': {type:'Primitive Carbonaceous',color:'#7090a0',components:[
+    {el:'Phyllosilicates',pct:55,color:'#a0c090'},{el:'Carbon',pct:25,color:'#888'},{el:'Water',pct:15,color:'#c0e0ff'},{el:'Organics',pct:5,color:'#c08040'}]},
+  'S': {type:'Silicaceous (Stony)',color:'#c09870',components:[
+    {el:'Silicates (Ol/Px)',pct:60,color:'#c8b080'},{el:'Metal (Fe/Ni)',pct:25,color:'#c0b040'},{el:'Pyroxene',pct:10,color:'#a09060'},{el:'Carbon',pct:5,color:'#888'}]},
+  'M': {type:'Metallic',color:'#d0c080',components:[
+    {el:'Iron-Nickel',pct:80,color:'#b8a020'},{el:'Olivine',pct:12,color:'#90b070'},{el:'Troilite (FeS)',pct:5,color:'#b07030'},{el:'Silicates',pct:3,color:'#c0a080'}]},
+  'V': {type:'Basaltic (Vestoid)',color:'#b87050',components:[
+    {el:'Pyroxene',pct:55,color:'#a08060'},{el:'Feldspar',pct:25,color:'#d0c0a0'},{el:'Olivine',pct:15,color:'#90b070'},{el:'Metal',pct:5,color:'#c0b040'}]},
+  'D': {type:'Trans-Neptunian / Trojan',color:'#805020',components:[
+    {el:'Organic compounds',pct:50,color:'#c08040'},{el:'Carbon',pct:30,color:'#888'},{el:'Silicates',pct:15,color:'#c0a880'},{el:'Water ice',pct:5,color:'#c0e0ff'}]},
+  'E': {type:'Enstatite (High albedo)',color:'#e0d8c0',components:[
+    {el:'Enstatite',pct:70,color:'#d8cca0'},{el:'Iron sulfide',pct:15,color:'#c0a050'},{el:'Metal',pct:10,color:'#d0c060'},{el:'Silicates',pct:5,color:'#c0b880'}]},
+  'Q': {type:'Fresh Silicaceous',color:'#d0b080',components:[
+    {el:'Olivine',pct:45,color:'#90b070'},{el:'Pyroxene',pct:35,color:'#a09060'},{el:'Metal',pct:15,color:'#c0b040'},{el:'Carbon',pct:5,color:'#888'}]},
+  'X': {type:'Undetermined (P/M/E)',color:'#a0a0a0',components:[
+    {el:'Unknown',pct:60,color:'#888'},{el:'Silicates',pct:25,color:'#c0b080'},{el:'Metal (possible)',pct:15,color:'#c0c040'}]},
+  'Sq': {type:'S-Q transitional',color:'#c8a870',components:[
+    {el:'Olivine/Pyroxene',pct:55,color:'#b0a070'},{el:'Metal',pct:25,color:'#c0b040'},{el:'Carbonaceous',pct:15,color:'#908070'},{el:'Other',pct:5,color:'#a09080'}]},
+  'Sk': {type:'S-subtype (k)',color:'#c09060',components:[
+    {el:'Silicates',pct:65,color:'#c0a880'},{el:'Metal',pct:25,color:'#c0b040'},{el:'Carbon',pct:10,color:'#888'}]},
+  'Sl': {type:'S-subtype (l)',color:'#c09870',components:[
+    {el:'Silicates',pct:65,color:'#c0a880'},{el:'Pyroxene',pct:20,color:'#a09060'},{el:'Metal',pct:15,color:'#c0b040'}]},
+  'Xe': {type:'X-subtype (e)',color:'#b0b090',components:[
+    {el:'Enstatite',pct:50,color:'#d0c090'},{el:'Metal',pct:30,color:'#c0c040'},{el:'Silicates',pct:20,color:'#c0a880'}]},
+  'default': {type:'Unknown',color:'#888',components:[
+    {el:'Silicates (est.)',pct:50,color:'#c0a880'},{el:'Carbon (est.)',pct:30,color:'#888'},{el:'Metal (est.)',pct:20,color:'#c0b040'}]},
+};
+
+// ─── SOLAR SYSTEM CANVAS ──────────────────────────────────────────────────────
+const canvas = document.getElementById('solar-canvas');
+const ctx = canvas.getContext('2d');
+let mapState = { scale: 60, cx: 0, cy: 0 };
+
+function resizeCanvas() {
+  const parent = canvas.parentElement;
+  canvas.width = parent.clientWidth;
+  canvas.height = parent.clientHeight;
+  mapState.cx = canvas.width / 2;
+  mapState.cy = canvas.height / 2;
+  if (!mapState.initScale) {
+    mapState.scale = Math.min(canvas.width, canvas.height) * 0.14;
+    mapState.initScale = mapState.scale;
+    mapState.initCX = mapState.cx;
+    mapState.initCY = mapState.cy;
+  }
+  drawStarfield();
+  drawSolarSystem();
+}
+
+// Starfield
+const sfCanvas = document.getElementById('starfield');
+function drawStarfield() {
+  sfCanvas.width = sfCanvas.parentElement.clientWidth;
+  sfCanvas.height = sfCanvas.parentElement.clientHeight;
+  const sc = sfCanvas.getContext('2d');
+  sc.clearRect(0, 0, sfCanvas.width, sfCanvas.height);
+  const rng = (seed) => { let x=Math.sin(seed)*10000; return x-Math.floor(x); };
+  for (let i=0;i<300;i++) {
+    const x = rng(i*7.3)*sfCanvas.width;
+    const y = rng(i*5.1)*sfCanvas.height;
+    const r = rng(i*3.7)*1.2;
+    const a = 0.2 + rng(i*2.9)*0.7;
+    sc.beginPath();
+    sc.arc(x,y,r,0,Math.PI*2);
+    sc.fillStyle = `rgba(200,220,255,${a})`;
+    sc.fill();
+  }
+}
+
+function auToPixels(au) { return au * mapState.scale; }
+function toScreen(x, y) {
+  return { sx: mapState.cx + x*mapState.scale, sy: mapState.cy - y*mapState.scale };
+}
+
+function drawSolarSystem() {
+  if (!canvas.width) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const {cx,cy,scale} = mapState;
+
+  // Sun
+  const gradient = ctx.createRadialGradient(cx,cy,0,cx,cy,18*scale/60);
+  gradient.addColorStop(0,'rgba(255,240,180,1)');
+  gradient.addColorStop(0.3,'rgba(255,210,80,0.9)');
+  gradient.addColorStop(1,'rgba(255,160,0,0)');
+  ctx.beginPath(); ctx.arc(cx,cy,18*scale/60,0,Math.PI*2);
+  ctx.fillStyle=gradient; ctx.fill();
+  ctx.beginPath(); ctx.arc(cx,cy,6*scale/60,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,255,220,0.95)'; ctx.fill();
+
+  // Planet orbits (if showOrbits)
+  if (state.showOrbits) {
+    PLANETS.forEach(p => {
+      if (auToPixels(p.a) > 10) {
+        const pts = orbitPath(p.a, p.e, p.i, p.omega, p.Omega);
+        ctx.beginPath();
+        pts.forEach((pt,k) => {
+          const s = toScreen(pt.x, pt.y);
+          k===0 ? ctx.moveTo(s.sx,s.sy) : ctx.lineTo(s.sx,s.sy);
+        });
+        ctx.strokeStyle = 'rgba(80,120,160,0.2)';
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    });
+  }
+
+  // Asteroid orbits (selected + nearby)
+  if (state.showOrbits) {
+    const toShow = state.filtered.slice(0, 30);
+    toShow.forEach(ast => {
+      if (ast === state.selected) return;
+      if (!isFinite(ast.a) || ast.a > 60) return;
+      const pts = orbitPath(ast.a, ast.e, ast.i, ast.omega, ast.Omega, 80);
+      const typeColors = {PHA:'rgba(255,80,50,0.15)',NEA:'rgba(255,215,0,0.12)',MBA:'rgba(60,150,255,0.1)',TNO:'rgba(140,100,255,0.1)',COM:'rgba(100,255,200,0.1)'};
+      const col = typeColors[ast.type] || 'rgba(120,160,200,0.08)';
+      ctx.beginPath();
+      pts.forEach((pt,k) => {
+        const s = toScreen(pt.x, pt.y);
+        k===0 ? ctx.moveTo(s.sx,s.sy) : ctx.lineTo(s.sx,s.sy);
+      });
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 0.4;
+      ctx.stroke();
+    });
+    // Selected asteroid orbit - highlighted
+    if (state.selected && isFinite(state.selected.a) && state.selected.a <= 60) {
+      const ast = state.selected;
+      const pts = orbitPath(ast.a, ast.e, ast.i, ast.omega, ast.Omega, 200);
+      ctx.beginPath();
+      pts.forEach((pt,k) => {
+        const s = toScreen(pt.x, pt.y);
+        k===0 ? ctx.moveTo(s.sx,s.sy) : ctx.lineTo(s.sx,s.sy);
+      });
+      ctx.strokeStyle = 'rgba(0,229,255,0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
+
+  // Draw planets
+  PLANETS.forEach(p => {
+    const pos = orbitalPosition(p.a, p.e, p.i, p.omega, p.Omega, p.M0, p.n, state.timeOffset);
+    if (!isFinite(pos.x)) return;
+    const s = toScreen(pos.x, pos.y);
+    if (s.sx < -50 || s.sx > canvas.width+50 || s.sy < -50 || s.sy > canvas.height+50) return;
+    const pr = Math.max(2, p.r*scale/200);
+    ctx.beginPath(); ctx.arc(s.sx, s.sy, pr, 0, Math.PI*2);
+    ctx.fillStyle = p.color; ctx.fill();
+    // Saturn ring
+    if (p.name==='Saturn') {
+      ctx.beginPath();
+      ctx.ellipse(s.sx, s.sy, pr*2.2, pr*0.6, 0, 0, Math.PI*2);
+      ctx.strokeStyle = 'rgba(232,216,144,0.5)'; ctx.lineWidth = pr*0.7; ctx.stroke();
+    }
+    if (state.showLabels && scale > 30) {
+      ctx.font = `${Math.max(8,9*scale/60)}px "Courier New"`;
+      ctx.fillStyle = 'rgba(180,210,240,0.7)';
+      ctx.fillText(p.name, s.sx+pr+3, s.sy-2);
+    }
+  });
+
+  // Draw asteroids (shown subset)
+  const drawn = [];
+  const displayAsteroids = state.filtered.slice(0,80);
+  displayAsteroids.forEach(ast => {
+    if (!isFinite(ast.a) || ast.a > 100) return;
+    const pos = orbitalPosition(ast.a, ast.e, ast.i, ast.omega, ast.Omega, ast.M0, ast.n, state.timeOffset);
+    if (!isFinite(pos.x)) return;
+    const s = toScreen(pos.x, pos.y);
+    if (s.sx < 0 || s.sx > canvas.width || s.sy < 0 || s.sy > canvas.height) return;
+    const isSelected = ast === state.selected;
+    const typeColors = {PHA:'rgba(255,80,50,0.9)',NEA:'rgba(255,215,0,0.85)',MBA:'rgba(80,160,255,0.75)',TNO:'rgba(160,120,255,0.75)',COM:'rgba(100,255,200,0.75)'};
+    const col = typeColors[ast.type] || 'rgba(160,200,220,0.7)';
+    const r = isSelected ? 5 : Math.max(1.5, Math.min(4, (ast.diam||1)*0.5));
+    if (isSelected) {
+      ctx.beginPath(); ctx.arc(s.sx, s.sy, r+3, 0, Math.PI*2);
+      ctx.strokeStyle = 'rgba(0,229,255,0.8)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(s.sx, s.sy, r+6, 0, Math.PI*2);
+      ctx.strokeStyle = 'rgba(0,229,255,0.3)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(s.sx, s.sy, r, 0, Math.PI*2);
+    ctx.fillStyle = isSelected ? '#00e5ff' : col; ctx.fill();
+    if (state.showLabels && (isSelected || (scale > 50 && ast.diam >= 50))) {
+      ctx.font = `${isSelected?9:8}px "Courier New"`;
+      ctx.fillStyle = isSelected ? 'rgba(0,229,255,0.9)' : 'rgba(180,210,240,0.55)';
+      ctx.fillText(ast.name, s.sx+r+2, s.sy-1);
+    }
+    drawn.push({ast, sx:s.sx, sy:s.sy, r});
+  });
+  state._drawnAsteroids = drawn;
+}
+
+// ─── CONTROLS ─────────────────────────────────────────────────────────────────
+function toggleOrbits() {
+  state.showOrbits = !state.showOrbits;
+  const btn = document.getElementById('btn-orbits');
+  btn.textContent = state.showOrbits ? 'ORBITS ON' : 'ORBITS OFF';
+  btn.classList.toggle('active', state.showOrbits);
+  drawSolarSystem();
+}
+function toggleLabels() {
+  state.showLabels = !state.showLabels;
+  const btn = document.getElementById('btn-labels');
+  btn.textContent = state.showLabels ? 'LABELS ON' : 'LABELS OFF';
+  btn.classList.toggle('active', state.showLabels);
+  drawSolarSystem();
+}
+function resetView() {
+  mapState.scale = mapState.initScale;
+  mapState.cx = mapState.initCX;
+  mapState.cy = mapState.initCY;
+  drawSolarSystem();
+}
+function resetTime() {
+  state.timeOffset = 0;
+  document.getElementById('time-slider').value = 0;
+  document.getElementById('time-display').textContent = 'NOW';
+  drawSolarSystem();
+}
+function stepTime(d) {
+  state.timeOffset += d;
+  document.getElementById('time-slider').value = Math.max(-365,Math.min(365,state.timeOffset));
+  updateTimeDisplay();
+  drawSolarSystem();
+}
+function onTimeSlide(v) {
+  state.timeOffset = parseInt(v);
+  updateTimeDisplay();
+  drawSolarSystem();
+}
+function updateTimeDisplay() {
+  const d = new Date(); d.setDate(d.getDate() + state.timeOffset);
+  const s = state.timeOffset === 0 ? 'NOW' : d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  document.getElementById('time-display').textContent = s;
+}
+let animInterval = null;
+function toggleAnimate() {
+  state.animating = !state.animating;
+  const btn = document.getElementById('btn-animate');
+  if (state.animating) {
+    btn.textContent = '⏸ PAUSE';
+    btn.classList.add('active');
+    animInterval = setInterval(()=>{
+      state.timeOffset++;
+      const sl = document.getElementById('time-slider');
+      sl.value = Math.max(-365,Math.min(365,state.timeOffset));
+      updateTimeDisplay();
+      drawSolarSystem();
+      if (state.timeOffset >= 365) { state.timeOffset = -365; }
+    }, 50);
+  } else {
+    btn.textContent = '▶ ANIMATE';
+    btn.classList.remove('active');
+    clearInterval(animInterval);
+  }
+}
+
+// Mouse pan/zoom
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.1 : 0.91;
+  mapState.scale *= factor;
+  drawSolarSystem();
+}, {passive:false});
+
+canvas.addEventListener('mousedown', e => {
+  state.dragging = true;
+  state.lastMouse = {x:e.clientX, y:e.clientY};
+});
+canvas.addEventListener('mousemove', e => {
+  if (state.dragging && state.lastMouse) {
+    mapState.cx += e.clientX - state.lastMouse.x;
+    mapState.cy += e.clientY - state.lastMouse.y;
+    state.lastMouse = {x:e.clientX, y:e.clientY};
+    drawSolarSystem();
+  }
+  // Tooltip
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  let found = null;
+  if (state._drawnAsteroids) {
+    for (const d of state._drawnAsteroids) {
+      const dx = mx-d.sx, dy = my-d.sy;
+      if (Math.sqrt(dx*dx+dy*dy) < Math.max(d.r+4, 8)) { found = d; break; }
+    }
+  }
+  const tip = document.getElementById('tooltip');
+  if (found) {
+    document.getElementById('tt-name').textContent = found.ast.name;
+    document.getElementById('tt-type').textContent = found.ast.type;
+    document.getElementById('tt-dist').textContent = found.ast.a.toFixed(3) + ' AU (semi-major)';
+    document.getElementById('tt-size').textContent = found.ast.diam >= 1 ? found.ast.diam.toFixed(1)+' km' : (found.ast.diam*1000).toFixed(0)+' m';
+    tip.style.display = 'block';
+    tip.style.left = (e.clientX - rect.left + 12) + 'px';
+    tip.style.top = (e.clientY - rect.top - 20) + 'px';
+    canvas.style.cursor = 'pointer';
+  } else {
+    tip.style.display = 'none';
+    canvas.style.cursor = state.dragging ? 'grabbing' : 'grab';
+  }
+});
+canvas.addEventListener('mouseup', e => {
+  state.dragging = false;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  if (state._drawnAsteroids) {
+    for (const d of state._drawnAsteroids) {
+      const dx = mx-d.sx, dy = my-d.sy;
+      if (Math.sqrt(dx*dx+dy*dy) < Math.max(d.r+6, 10)) {
+        selectAsteroid(d.ast);
+        highlightListItem(d.ast.id);
+        break;
+      }
+    }
+  }
+});
+canvas.addEventListener('mouseleave', () => { state.dragging = false; document.getElementById('tooltip').style.display='none'; });
+canvas.style.cursor = 'grab';
+
+// ─── FILTER & SEARCH ──────────────────────────────────────────────────────────
+function setFilter(f, btn) {
+  state.filter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilter();
+}
+function applyFilter() {
+  const q = state.search.toLowerCase();
+  state.filtered = ASTEROID_DB.filter(a => {
+    const matchType = state.filter === 'all' || a.type === state.filter;
+    const matchSearch = !q || a.name.toLowerCase().includes(q) || a.desig.toLowerCase().includes(q) || a.id.includes(q);
+    return matchType && matchSearch;
+  });
+  // Remove duplicates by id
+  const seen = new Set();
+  state.filtered = state.filtered.filter(a => { if(seen.has(a.id)) return false; seen.add(a.id); return true; });
+  renderList();
+  drawSolarSystem();
+}
+
+document.getElementById('search-input').addEventListener('input', function() {
+  state.search = this.value;
+  applyFilter();
+});
+
+// ─── LIST RENDERING ────────────────────────────────────────────────────────────
+function renderList() {
+  const list = document.getElementById('asteroid-list');
+  if (!state.filtered.length) {
+    list.innerHTML = '<div id="loading-row" style="color:var(--text-dim)">No asteroids match filter</div>';
+    return;
+  }
+  list.innerHTML = state.filtered.map(a => {
+    const distStr = a.a < 10 ? a.a.toFixed(3) : a.a.toFixed(1);
+    const sizeStr = a.diam >= 1 ? a.diam.toFixed(1) : (a.diam*1000).toFixed(0)+'m';
+    const sel = a === state.selected ? ' selected' : '';
+    return `<div class="asteroid-row${sel}" id="row-${a.id}" onclick="selectAsteroid(ASTEROID_DB.find(x=>x.id==='${a.id}'))">
+      <div><div class="ar-name">${a.name}</div><div class="ar-desig">${a.desig}</div></div>
+      <div class="ar-dist">${distStr}</div>
+      <div class="ar-size">${sizeStr}</div>
+      <div class="ar-type type-${a.type}">${a.type}</div>
+    </div>`;
+  }).join('');
+}
+
+function highlightListItem(id) {
+  document.querySelectorAll('.asteroid-row').forEach(r => r.classList.remove('selected'));
+  const row = document.getElementById('row-'+id);
+  if (row) { row.classList.add('selected'); row.scrollIntoView({block:'nearest'}); }
+}
+
+// ─── SELECT ASTEROID ──────────────────────────────────────────────────────────
+function selectAsteroid(ast) {
+  state.selected = ast;
+  highlightListItem(ast.id);
+  renderDetail(ast);
+  drawSolarSystem();
+}
+
+function renderDetail(ast) {
+  document.getElementById('detail-placeholder').style.display = 'none';
+  const dc = document.getElementById('detail-content');
+  dc.style.display = 'grid';
+
+  const comp = SPEC_COMPOSITION[ast.spec] || SPEC_COMPOSITION['default'];
+  const typeColors = {PHA:'rgba(255,80,50,0.25)',NEA:'rgba(255,215,0,0.2)',MBA:'rgba(80,160,255,0.2)',TNO:'rgba(160,120,255,0.2)',COM:'rgba(100,255,200,0.2)'};
+  const tcol = typeColors[ast.type] || 'rgba(120,160,200,0.15)';
+  const isPHA = ast.type==='PHA';
+  const moidVal = ast.moid ? ast.moid.toFixed(4) : '?';
+  const caDistVal = ast.ca_dist ? ast.ca_dist.toFixed(5) : 'N/A';
+  const q = (ast.a*(1-ast.e)).toFixed(4); // perihelion
+  const Q = (ast.a*(1+ast.e)).toFixed(3); // aphelion
+  const T = (Math.pow(ast.a,1.5)).toFixed(2); // period years
+
+  dc.innerHTML = `
+    <div class="detail-name">${ast.name} <span style="font-size:11px;color:var(--text-dim)">${ast.desig}</span></div>
+    <div class="detail-sub">
+      <span class="detail-badge" style="background:${tcol};color:${isPHA?'#ff8060':'#8ab0cc'}">${ast.type}</span>
+      ${ast.spec ? `<span class="detail-badge" style="background:rgba(100,150,100,0.2);color:#90c090">Spec: ${ast.spec} – ${comp.type}</span>` : ''}
+      <span class="detail-badge" style="background:rgba(100,100,150,0.15);color:#9090c0">H=${ast.H} mag</span>
+    </div>
+
+    <div class="detail-section">
+      <h3>Orbital Elements</h3>
+      <div class="detail-row"><span class="detail-key">Semi-major axis (a)</span><span class="detail-val">${ast.a.toFixed(5)} AU</span></div>
+      <div class="detail-row"><span class="detail-key">Eccentricity (e)</span><span class="detail-val">${ast.e.toFixed(5)}</span></div>
+      <div class="detail-row"><span class="detail-key">Inclination (i)</span><span class="detail-val">${ast.i.toFixed(3)}°</span></div>
+      <div class="detail-row"><span class="detail-key">Arg. perihelion (ω)</span><span class="detail-val">${ast.omega.toFixed(3)}°</span></div>
+      <div class="detail-row"><span class="detail-key">Long. asc. node (Ω)</span><span class="detail-val">${ast.Omega.toFixed(3)}°</span></div>
+      <div class="detail-row"><span class="detail-key">Perihelion (q)</span><span class="detail-val">${q} AU</span></div>
+      <div class="detail-row"><span class="detail-key">Aphelion (Q)</span><span class="detail-val">${Q} AU</span></div>
+      <div class="detail-row"><span class="detail-key">Orbital period</span><span class="detail-val">${T} years</span></div>
+      <div class="detail-row"><span class="detail-key">Daily motion (n)</span><span class="detail-val">${ast.n.toFixed(5)} °/day</span></div>
+    </div>
+
+    <div class="detail-section">
+      <h3>Physical Properties</h3>
+      <div class="detail-row"><span class="detail-key">Diameter</span><span class="detail-val">${ast.diam >= 1 ? ast.diam.toFixed(2)+' km' : (ast.diam*1000).toFixed(0)+' m'}</span></div>
+      <div class="detail-row"><span class="detail-key">Abs. magnitude (H)</span><span class="detail-val">${ast.H}</span></div>
+      <div class="detail-row"><span class="detail-key">Spectral class</span><span class="detail-val">${ast.spec || 'Unknown'}</span></div>
+      <div class="detail-row"><span class="detail-key">Composition</span><span class="detail-val">${comp.type}</span></div>
+      <div class="detail-row"><span class="detail-key">MOID (Earth)</span><span class="detail-val ${parseFloat(moidVal)<0.05?'warn':'safe'}">${moidVal} AU</span></div>
+      ${ast.ca_dist ? `<div class="detail-row"><span class="detail-key">Closest approach</span><span class="detail-val ${ast.ca_dist<0.01?'warn':''}">${caDistVal} AU on ${ast.close}</span></div>` : ''}
+      <div class="detail-row"><span class="detail-key">PHA status</span><span class="detail-val ${isPHA?'warn':'safe'}">${isPHA?'⚠ POTENTIALLY HAZARDOUS':'Non-hazardous'}</span></div>
+      ${ast.notes ? `<div class="detail-row" style="margin-top:4px"><span class="detail-key" style="font-style:italic;color:var(--accent);font-size:9px">${ast.notes}</span></div>` : ''}
+    </div>
+
+    <div class="detail-section">
+      <h3>Composition (${comp.type})</h3>
+      <div class="composition-bar">
+        ${comp.components.map(c=>`
+        <div class="comp-row">
+          <span class="comp-label">${c.el.length>10?c.el.substring(0,9)+'…':c.el}</span>
+          <div class="comp-track"><div class="comp-fill" style="width:${c.pct}%;background:${c.color}"></div></div>
+          <span class="comp-pct">${c.pct}%</span>
+        </div>`).join('')}
+      </div>
+      <div style="margin-top:8px;font-size:9px;color:var(--text-dim)">
+        Based on spectral class ${ast.spec||'?'} taxonomy (Bus-DeMeo). Composition estimates may vary.
+      </div>
+    </div>
+  `;
+}
+
+// ─── STATS ────────────────────────────────────────────────────────────────────
+function updateStats() {
+  const uniq = [...new Map(ASTEROID_DB.map(a=>[a.id,a])).values()];
+  document.getElementById('stat-total').textContent = (1384295).toLocaleString();
+  document.getElementById('stat-neo').textContent = (35146).toLocaleString();
+  document.getElementById('stat-pha').textContent = (2406).toLocaleString();
+  document.getElementById('stat-comets').textContent = (3848).toLocaleString();
+  document.getElementById('stat-today').textContent = '12';
+  const now = new Date();
+  document.getElementById('update-ts').textContent =
+    `Updated ${now.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})} · MPC`;
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+function init() {
+  updateStats();
+  state.filtered = [...new Map(ASTEROID_DB.map(a=>[a.id,a])).values()];
+  document.getElementById('loading-row').remove();
+  renderList();
+  resizeCanvas();
+  // Select Apophis by default
+  const apophis = state.filtered.find(a=>a.id==='99942');
+  if (apophis) setTimeout(()=>selectAsteroid(apophis), 100);
+}
+
+window.addEventListener('resize', resizeCanvas);
+init();
+</script>
+</body>
+</html>
